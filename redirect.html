@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Redirecting...</title>
+<style>body{font-family:Segoe UI,Arial;background:#0f172a;color:#e2e8f0;display:flex;justify-content:center;align-items:center;height:100vh;margin:0}</style>
+</head>
+<body>
+<p id="status">Redirecting...</p>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, updateDoc, increment }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyADcS_E7G-ZdTfCvzz7WCFF28cQVfT4Q-M",
+  authDomain: "url-shortener-cloud-5153c.firebaseapp.com",
+  projectId: "url-shortener-cloud-5153c",
+  storageBucket: "url-shortener-cloud-5153c.firebasestorage.app",
+  messagingSenderId: "367309681574",
+  appId: "1:367309681574:web:c35ecc03159169930a5567"
+};
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const code = location.pathname.split("/").filter(Boolean).pop();
+
+try {
+  const ref = doc(db, "urls", code);
+  const snap = await getDoc(ref);
+  if (snap.exists()) {
+    await updateDoc(ref, { clicks: increment(1) });
+    location.replace(snap.data().long_url);
+  } else {
+    document.getElementById("status").textContent = "❌ Short link not found";
+  }
+} catch (e) {
+  document.getElementById("status").textContent = "Error: " + e.message;
+}
+</script>
+</body>
+</html>

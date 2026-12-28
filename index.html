@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud URL Shortener</title>
+<style>
+  body{font-family:Segoe UI,Arial,sans-serif;background:#0f172a;color:#e2e8f0;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0}
+  .card{background:#1e293b;padding:32px;border-radius:14px;width:90%;max-width:480px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  h1{margin-top:0;font-size:24px}
+  input{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;box-sizing:border-box}
+  button{padding:12px 18px;border:0;border-radius:8px;background:#3b82f6;color:#fff;cursor:pointer;font-size:15px}
+  button:hover{background:#2563eb}
+  #msg{color:#f87171;min-height:20px}
+  #result{background:#0f172a;padding:12px;border-radius:8px;margin-top:10px;word-break:break-all}
+  #result a{color:#38bdf8}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🔗 Cloud URL Shortener</h1>
+  <input id="longUrl" placeholder="Paste your long URL (https://...)">
+  <input id="custom" placeholder="Custom code (optional, 3-20 letters/numbers)">
+  <button id="btn">Shorten</button>
+  <p id="msg"></p>
+  <div id="result" hidden>
+    <a id="shortLink" target="_blank"></a><br><br>
+    <button id="copy">Copy</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyADcS_E7G-ZdTfCvzz7WCFF28cQVfT4Q-M",
+  authDomain: "url-shortener-cloud-5153c.firebaseapp.com",
+  projectId: "url-shortener-cloud-5153c",
+  storageBucket: "url-shortener-cloud-5153c.firebasestorage.app",
+  messagingSenderId: "367309681574",
+  appId: "1:367309681574:web:c35ecc03159169930a5567"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+const genCode = () => Array.from({length:6}, () => chars[Math.floor(Math.random()*chars.length)]).join("");
+const $ = id => document.getElementById(id);
+
+function validUrl(u){
+  try { const x = new URL(u); return x.protocol === "http:" || x.protocol === "https:"; }
+  catch { return false; }
+}
+
+$("btn").onclick = async () => {
+  const longUrl = $("longUrl").value.trim();
+  const custom = $("custom").value.trim();
+  $("msg").textContent = ""; $("result").hidden = true;
+
+  if (!validUrl(longUrl)) { $("msg").textContent = "Please enter a valid URL starting with http:// or https://"; return; }
+  if (custom && !/^[a-zA-Z0-9_-]{3,20}$/.test(custom)) { $("msg").textContent = "Custom code: 3-20 letters, numbers, - or _ only"; return; }
+
+  try {
+    let code = custom || genCode();
+    let ref = doc(db, "urls", code);
+    if (custom) {
+      if ((await getDoc(ref)).exists()) { $("msg").textContent = "That code is already taken. Try another."; return; }
+    } else {
+      while ((await getDoc(ref)).exists()) { code = genCode(); ref = doc(db, "urls", code); }
+    }
+    await setDoc(ref, { long_url: longUrl, clicks: 0, created_at: serverTimestamp() });
+
+    const shortUrl = `${location.origin}/r/${code}`;
+    $("shortLink").href = shortUrl;
+    $("shortLink").textContent = shortUrl;
+    $("result").hidden = false;
+  } catch (e) {
+    console.error(e);
+    $("msg").textContent = "Error saving URL. Check console.";
+  }
+};
+
+$("copy").onclick = () => {
+  navigator.clipboard.writeText($("shortLink").textContent);
+  $("copy").textContent = "Copied!";
+  setTimeout(() => $("copy").textContent = "Copy", 1500);
+};
+</script>
+</body>
+</html>
